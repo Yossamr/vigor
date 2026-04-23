@@ -1,0 +1,73 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id       String  @id @default(uuid())
+  username String  @unique
+  password String
+  role     String  @default("RECEPTIONIST") // ADMIN, RECEPTIONIST
+  shifts   Shift[]
+}
+
+model Member {
+  id            String         @id @default(uuid())
+  name          String
+  phone         String?
+  barcodeId     String         @unique
+  image_url     String?
+  createdAt     DateTime       @default(now())
+  subscriptions Subscription[]
+  attendances   Attendance[]
+}
+
+model Subscription {
+  id            String       @id @default(uuid())
+  memberId      String
+  member        Member       @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  startDate     DateTime
+  endDate       DateTime
+  totalSessions Int
+  usedSessions  Int          @default(0)
+  status        String       @default("ACTIVE") // ACTIVE, EXPIRED
+  attendances   Attendance[]
+}
+
+model Attendance {
+  id             String       @id @default(uuid())
+  memberId       String
+  member         Member       @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  subscriptionId String
+  subscription   Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  checkInTime    DateTime     @default(now())
+}
+
+model Shift {
+  id              String        @id @default(uuid())
+  userId          String
+  user            User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  startTime       DateTime      @default(now())
+  endTime         DateTime?
+  startingBalance Float         @default(0.0)
+  netCash         Float         @default(0.0)
+  status          String        @default("OPEN") // OPEN, CLOSED
+  transactions    Transaction[]
+}
+
+model Transaction {
+  id          String   @id @default(uuid())
+  shiftId     String
+  shift       Shift    @relation(fields: [shiftId], references: [id], onDelete: Cascade)
+  type        String   // INCOME, EXPENSE
+  amount      Float
+  description String?
+  createdAt   DateTime @default(now())
+}
